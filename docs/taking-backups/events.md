@@ -3,24 +3,53 @@ title: Events
 weight: 2
 ---
 
-These events are fired during the backup process. Register listeners with Laravel's `laravel.ListenAtDispatch` when you need to change the current backup before it proceeds.
+These events are fired during the backup process.
 
 ## BackupWasSuccessful
 
-`backup.BackupWasSuccessful` fires after one destination accepts the archive. Its `DiskName` and `BackupName` fields identify that destination.
+`backup.BackupWasSuccessful`
+
+This event is fired when the zip file containing all files that should be backed up has successfully been copied to a destination filesystem.
+
+It has two exported fields:
+
+- `DiskName`: a string containing the name of the destination disk.
+- `BackupName`: a string containing the name of the backup.
 
 ## BackupHasFailed
 
-`backup.BackupHasFailed` contains `Err`, `DiskName` and `BackupName`. `Err` supports Go's `errors.Is` and `errors.As`. An empty disk name means the failure was not tied to one destination. With retries, a terminal failure fires after the last attempt. With continue-on-failure, failed destinations also fire individual events.
+`backup.BackupHasFailed`
+
+This event is fired when something goes wrong while backing up.
+
+It has three exported fields:
+
+- `Err`: an error containing more information on what went wrong.
+- `DiskName`: a string containing the name of the destination disk. An empty string means the failure was not tied to one destination.
+- `BackupName`: a string containing the name of the backup.
 
 ## BackupManifestWasCreated
 
-`backup.BackupManifestWasCreated` fires before ZIP creation. Its `Manifest` pointer lets a listener add or remove files. Call `Manifest.Add(paths...)` to add files without duplicating existing paths.
+`backup.BackupManifestWasCreated`
+
+Internally the package builds up a manifest of files. This manifest contains the dumps of the databases and any files that are selected for backup. All the files in the manifest will be zipped.
+
+It has one exported field `Manifest`, a pointer to `backup.Manifest`.
 
 ## BackupZipWasCreated
 
-`backup.BackupZipWasCreated` fires after the ZIP is closed and before verification and copying. Its `Path` field points to the temporary archive. You can use it for last-minute manipulations.
+`backup.BackupZipWasCreated`
+
+This event is fired right after the zip file containing the database dumps and selected files is created, and before that zip is copied to the backup destinations. You can use this event to do last minute manipulations on the created zip file.
+
+It has one exported field `Path` which contains a path to the created zip file.
 
 ## DumpingDatabase
 
-`backup.DumpingDatabase` fires before a database is dumped. Its `Database` pointer contains the connection name, filename and dump function. Use `Config.Dump.Configure` to customize the underlying DB Dumper settings.
+`backup.DumpingDatabase`
+
+This event is fired before dumping a database. You can use it to do last minute manipulations on the dump.
+
+It has one exported field `Database`, a pointer to `backup.Database` containing the connection name, filename and dump function. To customize the underlying DB Dumper settings, use `Config.Dump.Configure`.
+
+Use `laravel.ListenAtDispatch` for listeners that change the manifest, zip file or database dump so they run before the backup proceeds.

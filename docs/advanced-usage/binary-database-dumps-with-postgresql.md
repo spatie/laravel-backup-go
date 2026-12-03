@@ -3,14 +3,23 @@ title: Binary database dumps with PostgreSQL
 weight: 3
 ---
 
-PostgreSQL can produce binary database dumps through `pg_dump`. These may be smaller than SQL dumps and faster to restore. See the [pg_dump flags](https://www.postgresql.org/docs/current/app-pgdump.html).
+PostgreSQL has the ability to produce binary database dumps via the `pg_dump` command, which can produce smaller files than the SQL format and be faster to restore. See the [full list](https://www.postgresql.org/docs/current/app-pgdump.html) of `pg_dump` flags.
+
+To take advantage of this, set the extra flags for `pg_dump` in the package's configuration callback. Import `dbdumper "github.com/spatie/db-dumper-go"`:
 
 ```go
 cfg.Dump.Configure = func(name string, dumper *dbdumper.Dumper) error {
-    dumper.ExtraOptions = append(dumper.ExtraOptions, "--format=c")
+    if dumper.Database == dbdumper.PostgreSQL {
+        dumper.ExtraOptions = append(dumper.ExtraOptions, "--format=c")
+    }
     return nil
 }
+```
+
+You can also change the file extension of the database dump file to signify that it is not a text SQL file:
+
+```go
 cfg.Dump.Extension = "backup"
 ```
 
-Import `dbdumper "github.com/spatie/db-dumper-go"`. Options are literal arguments, not shell fragments. Do not add shell quoting or pipes. Restore a custom-format dump with `pg_restore`, not `psql`.
+Restore a custom-format dump with `pg_restore`, not `psql`.

@@ -3,13 +3,21 @@ title: Isolated mode
 weight: 5
 ---
 
-If your scheduler runs on multiple servers, you may limit backup commands to one server:
+If your application's scheduler is running on multiple servers, you may limit the backup job to only execute on a single server.
+
+To indicate that the task should run on only one server, use the `--isolated` option when running the task:
 
 ```sh
 laravel backup:run --isolated
-laravel backup:clean --isolated
 ```
 
-The first process obtains a Laravel cache lock. Other backup commands using `--isolated` skip their work while it is held. The lock is shared across the package's commands and profiles, and expires after 24 hours. An operation must finish within that lease.
+The first server to obtain the task secures an atomic lock to prevent other servers from running backup commands at the same time. In the Go package this lock is shared across commands and configuration profiles, and expires after 24 hours.
 
-Use a shared cache store such as Redis or a database. An in-memory cache only coordinates calls inside one process, not different servers. The lock is released after success or failure. Interruptions cancel the operation through its context.
+Your application must use a shared cache store such as Redis or a database. All servers must communicate with the same central cache server. The in-memory store cannot coordinate different servers.
+
+The following commands support the `--isolated` option:
+
+- `backup:run`
+- `backup:clean`
+- `backup:monitor`
+- `backup:list`

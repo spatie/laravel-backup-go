@@ -3,16 +3,18 @@ title: Requirements
 weight: 3
 ---
 
-This backup package requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`. CI tests Linux, macOS and Windows. ZIP creation does not require an external executable.
+This backup package requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`. Unlike the PHP package, it supports Windows as well as Linux and macOS. ZIP creation does not require an external executable.
 
 The package needs free disk space where it can create backups. Ensure that you have at least as much free space as the total size of the files you want to back up.
 
-Install `mysqldump` for MySQL, `mariadb-dump` for MariaDB, `pg_dump` for PostgreSQL, `sqlite3` for SQLite or `mongodump` for MongoDB. Configure their paths through `Config.Dump.Configure`. SQLite must be file-backed. An external process cannot read the application's in-memory database.
+Make sure `mysqldump` is installed on your system if you want to back up MySQL databases.
 
-Database dumps use the released [DB Dumper Go package](https://github.com/spatie/db-dumper-go). Optional dump compression needs `gzip` or `bzip2`, or your custom compressor's executable.
+Make sure `mariadb-dump` is installed on your system if you want to back up MariaDB databases.
 
-Default ZIP compression supports Store and Deflate. AES-128, AES-192 and AES-256 encryption are supported. Encrypted Deflate uses the encryption library's default compression level. Plain Deflate uses the configured level. PHP's other ZIP compression algorithms are not built in.
+Make sure `pg_dump` is installed on your system if you want to back up PostgreSQL databases.
 
-AES verification authenticates each compressed entry before reading its contents. Allow enough memory for the largest compressed file when using encryption with `VerifyBackup`. ZIP creation and uploads stream file contents.
+Make sure `sqlite3` is installed on your system if you want to back up SQLite databases. SQLite must be file-backed, as an external process cannot read the application's in-memory database.
 
-Restore backups regularly to test your backup strategy. This package creates backups, it does not restore them.
+Make sure `mongodump` is installed on your system if you want to back up MongoDB databases.
+
+Laravel Go includes its Slack notification channel, so no extra module is needed to send Slack notifications.

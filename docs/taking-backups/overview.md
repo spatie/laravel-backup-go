@@ -9,20 +9,88 @@ You can back up your app by running:
 laravel backup:run
 ```
 
-To back up to a specific configured disk, use `--only-to-disk=s3`. Use `--only-db` to dump only databases or `--only-files` to skip database dumps. These two options cannot be combined. Repeat `--db-name=reporting` to select specific configured database connections.
+If you want to back up to a specific disk instead of all disks, run:
 
-You can set a custom archive filename with `--filename=my-backup.zip`, or append a suffix with `--filename-suffix=extra`. You can repeat `--exclude=storage/logs` to exclude additional paths or globs and use `--destination-path=custom/path` to override the backup directory. Paths must stay inside the destination disk. Filenames must be basenames.
+```sh
+laravel backup:run --only-to-disk=name-of-your-disk
+```
 
-Use `--disable-notifications` to suppress notifications for one run. Lifecycle events still fire. `--timeout=600` cancels the operation after 600 seconds. `--tries=3` overrides the configured number of attempts. Interrupting the command cancels the context and removes temporary files.
+If you only need to back up the db, run:
 
-Be very careful with `--only-db` and `--only-files`. The monitor does not distinguish partial backups from full backups. You may not be able to recover from a partial backup.
+```sh
+laravel backup:run --only-db
+```
+
+If you only need to back up the files, and want to skip dumping the databases, run:
+
+```sh
+laravel backup:run --only-files
+```
+
+You can set a custom filename for the backup zip:
+
+```sh
+laravel backup:run --filename=my-backup.zip
+```
+
+Or append a suffix to the default filename:
+
+```sh
+laravel backup:run --filename-suffix=extra
+```
+
+The Go package inserts a hyphen before the suffix, so this produces a filename ending in `-extra.zip`.
+
+You can exclude additional directories or files at runtime:
+
+```sh
+laravel backup:run --exclude=storage/logs --exclude=storage/debugbar
+```
+
+You can override the backup destination path:
+
+```sh
+laravel backup:run --destination-path=custom/path
+```
+
+To disable notifications for a specific run:
+
+```sh
+laravel backup:run --disable-notifications
+```
+
+You can set a timeout in seconds for the backup process. In Go, this cancels the operation through its context:
+
+```sh
+laravel backup:run --timeout=600
+```
+
+You can configure the number of retry attempts:
+
+```sh
+laravel backup:run --tries=3
+```
+
+To run a backup with a specific configuration profile:
+
+```sh
+laravel backup:run --config=backup_database
+```
+
+<div class="alert -warning">
+Be very careful with `--only-db` and `--only-files`. When monitoring backups, the package **does not** make
+a distinction between full backups and a backup which only contains files or databases. It may be the case that you will not be able to recover from a partial backup.
+</div>
 
 ## Configuration
 
 ### Determining the content of the backup
 
+This section of the configuration determines which files and databases will be backed up. Most options should be self explanatory.
+
 ```go
 backup.New(func(cfg *backup.Config) {
+    cfg.Name = "my-application"
     cfg.Files.Include = []string{"public", "storage/app"}
     cfg.Files.Exclude = []string{"storage/app/cache", "storage/app/*.tmp"}
     cfg.Files.RelativePath = "."
@@ -33,39 +101,21 @@ backup.New(func(cfg *backup.Config) {
 })
 ```
 
-The selected files and database dumps are zipped. The default destination is `<Name>/<2006-01-02-15-04-05>.zip`, using Go's timestamp layout and Laravel's clock. Dotfiles and empty subdirectories are included. Missing include paths are skipped. Symlinks, including broken links, are skipped unless `FollowLinks` is true. Following a broken link fails. Link cycles fail rather than looping forever.
+The specified databases will be dumped and, together with the selected files, zipped. The zip file will be named `<Name>/<2006-01-02-15-04-05>.zip`, using Go's timestamp layout.
 
-Set `RelativePath` to the application's base directory to make ZIP entry names relative to it. Otherwise entries use their full path without a leading slash or Windows volume. Database dumps always live in `db-dumps` inside the ZIP. Duplicate entry names fail rather than silently overwriting a file.
-
-Set `cfg.Archive.Store = true` to disable ZIP compression, or use `cfg.Archive.CompressionLevel` from 0 to 9 for plain Deflate. Set `VerifyBackup` to read every archive entry and verify its integrity before copying it to destinations.
-
-### Customizing database dumps
-
-```go
-cfg.Dump.Configure = func(name string, dumper *dbdumper.Dumper) error {
-    dumper.ExcludeTables = []string{"sessions"}
-    dumper.SingleTransaction = true
-    return nil
-}
-cfg.Dump.FilenameBase = backup.ConnectionFilename
-cfg.Dump.TimestampLayout = "2006-01-02"
-cfg.Dump.Extension = "sql"
-cfg.Dump.Compressor = dbdumper.GzipCompressor{}
-```
-
-Import `dbdumper "github.com/spatie/db-dumper-go"`. All DB Dumper settings remain available. `Configure` runs on each fresh dumper before the dump starts. For a completely custom driver, supply `Config.ResolveDatabase`. It returns a `Database` containing a safe `Filename` and a `Dump(context.Context, string) error` function.
-
-Connections come from Laravel's final database configuration. The first `ReadHosts` entry is used when replicas are configured. Host-only entries inherit the base URL's credentials, database and port. Otherwise the writer URL is used. SQLite paths are relative to the application base path, and in-memory databases cannot be backed up by an external process.
-
-Dump filenames use `<driver>-<database>.sql` by default, or `.archive` for MongoDB. SQLite uses `<driver>-<connection>-database.sql`. `ConnectionFilename` uses the connection name instead of the database name. A timestamp and compressor extension are appended when configured. Duplicate or unsafe filenames fail before dumping.
+The more files you need to back up, the bigger the zip will become. Make sure there's enough free space on your disk to create the zip file. After the source zip file has been copied to all destinations, it will be deleted.
 
 ### Running backups with a specific configuration
 
-PHP's alternate configuration files become named typed profiles:
+If you want to back up different areas of your Laravel application separately, for example with different schedules, database connections, filesystem disks, or cleanup settings, you can create custom backup configuration profiles.
+
+#### Example
+
+Register additional profiles in the package's configuration callback:
 
 ```go
 cfg.Profiles = map[string]func(*backup.Config){
-    "database": func(cfg *backup.Config) {
+    "backup_database": func(cfg *backup.Config) {
         cfg.Files.Include = []string{}
         cfg.Databases = []string{"default"}
         cfg.Name = "database"
@@ -74,18 +124,28 @@ cfg.Profiles = map[string]func(*backup.Config){
 ```
 
 ```sh
-laravel backup:run --config=database
-laravel backup:clean --config=database
+laravel backup:run --config=backup_database
+laravel backup:clean --config=backup_database
 ```
 
-The profile applies to the whole operation, including cleanup, notification routes, storage, health checks and dump settings. It does not modify the default profile.
+This allows different schedules, retention settings, and target destinations for each backup scope.
 
 ### Determining the destination of the backup
 
-Set `cfg.Disks` to one or more named Laravel disks. Local, S3, S3-compatible and Laravel Cloud disks use the framework's storage drivers. `Config.ResolveDisk` can supply a custom `backup.Disk` implementation. Driver-specific options belong in that disk implementation rather than an untyped Flysystem options array.
+The zipped backup can be copied to one or more filesystems. This section of the configuration is where you specify those destination filesystems.
 
-By default a destination failure stops the backup. With `ContinueOnFailure = true`, the other destinations are tried and failed targets emit failure events. The operation succeeds only if at least one destination accepts the archive. Temporary files are removed on success, failure and cancellation.
+```go
+cfg.Disks = []string{"local", "s3"}
+```
+
+The default value of `Config.Disks` is a slice containing only `local`. Beware! If you only use the local disk to take backups and that disk crashes you will have nothing left but tears. Having a backup is not the same as having a backup strategy!
+
+We highly recommend that you configure some extra disks in Laravel's filesystem configuration and add them as destination filesystems for the backup. Those disks should use external servers or services such as S3.
+
+If you need custom storage behavior, set `Config.ResolveDisk` to return an implementation of `backup.Disk`.
+
+By default, a failure copying the zip file to one filesystem stops the backup. Set `Config.ContinueOnFailure` to `true` to try the other configured filesystems. At least one destination must accept the archive for the operation to succeed.
 
 ## Get notifications when a backup goes wrong
 
-Read the section on [notifications](../sending-notifications/overview).
+You can receive a notification when a backup goes wrong. Read the section on [notifications](../sending-notifications/overview) to find out more.

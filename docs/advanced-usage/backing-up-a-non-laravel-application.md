@@ -1,10 +1,12 @@
 ---
-title: Backing up a non-Laravel application
+title: Backing up a non-laravel application
 weight: 2
 ---
 
-This package is made for Laravel Go applications, but it can back up other applications on the same server too.
+This package is tailor-made for use inside Laravel Go applications. But with a little bit of good will you can use it to back up non-Laravel applications as well.
 
-Install Laravel Go and this package using the [installation instructions](../installation-and-setup). Set `Config.Files.Include` to the other application's paths. Configure its database connection in Laravel's `config.Config.Database.Connections` and select its name through `Config.Databases`.
+To do so install Laravel Go on the same server where your non-Laravel application runs. In the Laravel app install this package using the [installation instructions](../installation-and-setup). Set `Config.Files.Include` to the paths of the non-Laravel application you wish to back up.
 
-When running `laravel backup:run`, the other application will be backed up. The package's file-selection and ZIP types are also exported for use in other tools. Service operations need a Laravel application context for storage, events, configuration and time.
+Do not forget to configure the database as well. Put its credentials in Laravel's `config.Config.Database.Connections` and select the connection name through `Config.Databases`.
+
+When running `laravel backup:run` on the command line, the application will be backed up.

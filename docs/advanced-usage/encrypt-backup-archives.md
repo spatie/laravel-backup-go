@@ -3,15 +3,24 @@ title: Encrypt backup archives
 weight: 4
 ---
 
-It's common to encrypt backups before storing them somewhere to prevent unauthorized access. Set `BACKUP_ARCHIVE_PASSWORD` to enable client-side ZIP password encryption.
+It's common to encrypt backups before storing them somewhere to prevent unauthorized access.
+To do so you can configure this package to use client-side symmetric zip file password encryption before storing the archive somewhere.
+
+By default you only have to define the `BACKUP_ARCHIVE_PASSWORD` environment variable in your `.env` file.
+
+If you want to customize this, set `Archive.Password` and `Archive.Encryption` in the package's configuration callback:
 
 ```go
-cfg.Archive.Password = archivePassword
+cfg.Archive.Password = "your-archive-password"
 cfg.Archive.Encryption = backup.AES256
 ```
 
-Supported values are `NoEncryption`, `AES128`, `AES192` and `AES256`. An empty value or `"default"` selects AES-256 when a password is present. `NoEncryption` disables encryption even when a password is set. Only file contents are encrypted. ZIP filenames and directory names remain visible.
+The supported encryption values are `backup.NoEncryption`, `backup.AES128`, `backup.AES192` and `backup.AES256`. An empty value or `"default"` selects AES-256.
 
-Encryption runs while the archive is built. Verification reads and authenticates the encrypted contents before upload when `VerifyBackup` is enabled. Encrypted Deflate uses the encryption library's default compression level. Plain Deflate uses `CompressionLevel`. Set `Store` to disable compression in either mode.
+Encryption is applied while the archive is being built. Encryption only runs when a password is set and the encryption algorithm is not `backup.NoEncryption`.
 
-Try this workflow and decrypt a backup archive so you know your restore solution works. The default macOS archive app may not open AES ZIPs. Use an AES-capable archive tool such as The Unarchiver, BetterZip or 7-Zip.
+It's important to try this workflow and also to decrypt a backup archive.
+So you know that it works and you have a working backup restore solution.
+
+**Warning:** the default macOS app to unarchive ZIPs may not open encrypted ZIP files.
+You should use an app like [The Unarchiver](https://theunarchiver.com/) or [BetterZip](https://macitbetter.com/).

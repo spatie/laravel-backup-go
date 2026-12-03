@@ -4,7 +4,18 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-backup-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-backup-go/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/spatie/laravel-backup-go.svg)](https://pkg.go.dev/github.com/spatie/laravel-backup-go)
 
-Back up application files and databases, clean old backups and monitor their health
+This Laravel Go package [creates a backup of your application](https://spatie.be/docs/laravel-backup-go/v1/taking-backups/overview). The backup is a zip file that contains all files in the directories you specify along with a dump of your database. The backup can be stored on any of the filesystems you have configured in Laravel.
+
+Feeling paranoid about backups? No problem! You can back up your application to multiple filesystems at once.
+
+Once installed taking a backup of your files and databases is very easy. Just issue this command:
+
+```sh
+laravel backup:run
+```
+
+But we didn't stop there. The package also provides [a backup monitor to check the health of your backups](https://spatie.be/docs/laravel-backup-go/v1/monitoring-the-health-of-all-backups/overview). You can be [notified via several channels](https://spatie.be/docs/laravel-backup-go/v1/sending-notifications/overview) when a problem with one of your backups is found.
+To avoid using excessive disk space, the package can also [clean up old backups](https://spatie.be/docs/laravel-backup-go/v1/cleaning-up-old-backups/overview).
 
 ## Support us
 
@@ -19,36 +30,10 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/spatie/laravel-backup-go@v0.1.1
+go get github.com/spatie/laravel-backup-go
 ```
 
-Install the package explicitly in `bootstrap/app.go`:
-
-```go
-import (
-    backup "github.com/spatie/laravel-backup-go"
-    laravel "go.laravel.com"
-)
-
-func Options() laravel.Options {
-    return laravel.Options{
-        Packages: []laravel.Package{
-            backup.New(func(cfg *backup.Config) {
-                cfg.Name = "my-application"
-                cfg.Files.Include = []string{"public", "storage/app"}
-                cfg.Files.RelativePath = "."
-                cfg.Disks = []string{"local", "s3"}
-                cfg.VerifyBackup = true
-                cfg.Notifications.MailTo = "ops@example.com"
-            }),
-        },
-    }
-}
-```
-
-Database backups use [DB Dumper Go](https://github.com/spatie/db-dumper-go) and the database's dump executable. ZIP archives support Store, Deflate and AES password encryption.
-
-Symlinks, including broken links, are skipped unless `Files.FollowLinks` is enabled. Following a broken link returns an error.
+You'll find registration instructions and full documentation on [our documentation site](https://spatie.be/docs/laravel-backup-go/v1/installation-and-setup).
 
 ## Usage
 
@@ -59,15 +44,11 @@ laravel backup:monitor
 laravel backup:list
 ```
 
-Use `--only-db`, `--only-files`, `--only-to-disk=s3`, repeated `--exclude=path`, `--filename=backup.zip`, `--config=profile`, `--tries=3` or `--isolated` to customize a run. You can also call `backup.From(ctx).Run(ctx, backup.RunOptions{})`.
-
-Cleanup strategies, health checks, database dumpers, storage disks, notification recipients and complete backup or cleanup jobs are replaceable through configuration. Lifecycle events let you add files or modify an archive before upload. The default retention strategy never deletes the newest backup.
-
-This is a port of [spatie/laravel-backup](https://github.com/spatie/laravel-backup). The docs keep the PHP package's page structure and describe Go-specific differences, including typed profiles, context cancellation and JSON command output. No automatic restore command is included.
-
-See the [documentation](https://spatie.be/docs/laravel-backup-go/v1/introduction).
+See the [documentation](https://spatie.be/docs/laravel-backup-go/v1/introduction) for configuration and usage. This is a Go port of [spatie/laravel-backup](https://github.com/spatie/laravel-backup).
 
 ## Testing
+
+Run the tests with:
 
 ```sh
 go test -race ./...

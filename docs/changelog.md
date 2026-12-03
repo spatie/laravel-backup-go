@@ -1,6 +1,6 @@
 ---
 title: Changelog
-weight: 99
+weight: 7
 ---
 
-See the [changelog on GitHub](https://github.com/spatie/laravel-backup-go/blob/main/CHANGELOG.md).
+All notable changes to `laravel-backup-go` are documented in [the changelog on GitHub](https://github.com/spatie/laravel-backup-go/blob/main/CHANGELOG.md).

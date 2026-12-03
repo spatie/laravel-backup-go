@@ -3,21 +3,36 @@ title: Monitoring the health of all backups
 weight: 1
 ---
 
-The package can check the health of backups for every application where it is installed. A backup is unhealthy if the latest backup is too old or the backups require too much storage.
+The package can check the health of backups for every application where it is installed. A backup is considered unhealthy if the date of the latest backup is too far in the past to be useful or if the backups use too much storage space.
 
 ## Installation
 
-We recommend setting up a separate Laravel Go application for monitoring, preferably on a separate server. This ensures you can be notified even if an application you are monitoring is broken.
+We recommend setting up a separate Laravel Go installation to do the monitoring, preferably on a separate server. This ensures you will be notified of unhealthy backups even if one of the applications you are monitoring is broken.
 
-Use a central storage disk, like S3, for your backups. Local disks work too, but the monitor must be able to read them.
+We also recommend using a central storage disk, like S3, for your backups when using monitoring. You can still use monitoring for local disks but you'll have to add the monitoring to the app which runs the backups.
 
-Follow the regular [installation instructions](../installation-and-setup), then schedule:
+To install the monitor follow the regular [installation instructions](../installation-and-setup).
+Instead of scheduling the `backup:run` and `backup:clean` commands, schedule the monitor command:
 
 ```go
-s.Command("backup:monitor").DailyAt("03:00")
+package commands
+
+import (
+    "context"
+
+    "go.laravel.com/schedule"
+)
+
+func Schedule(ctx context.Context, s *schedule.Schedule) {
+    s.Command("backup:monitor").DailyAt("03:00")
+}
 ```
 
+If you want, you can still schedule `backup:run` and `backup:clean` to back up the monitoring application itself.
+
 ## Specifying which backups should be monitored
+
+This is the part of the configuration where you specify which applications should be monitored and when the monitor should consider the backups of a particular application unhealthy:
 
 ```go
 cfg.Monitors = []backup.Monitor{
@@ -32,18 +47,23 @@ cfg.Monitors = []backup.Monitor{
 }
 ```
 
-`MaximumAge` fails when there are no backups or the newest backup is at least the configured age. `MaximumStorage` fails when total bytes exceed its limit. Remove a check if you don't need it. The monitor name must match the backup name of the application being backed up.
+The `MaximumAge` check fails when there are no backups or the latest backup is at least the specified age. If you don't need this check, just remove it.
 
-Reachability is checked first by listing the destination. Unreachable destinations skip other checks. Each operation takes a fresh listing. Default timestamp filenames supply the backup date. Custom filenames use storage modification times.
+The `MaximumStorage` check fails if the total size of your backups is greater than the specified number of bytes. If you don't need this check, just remove it.
 
-## Get notifications of healthy or unhealthy backups
+The `Name` of a monitor should match the `Config.Name` of the application that is being backed up.
 
-Read the section on [notifications](../sending-notifications/overview). `backup:monitor` returns a nonzero exit status if any destination is unhealthy.
+## Get notifications of (un)healthy backups
+
+You can receive notifications when the monitor finds an unhealthy or healthy backup.
+Read the section on [notifications](../sending-notifications/overview) to learn more.
 
 ## Checking all backups
+
+To see the status of all monitored destination filesystems, use this command:
 
 ```sh
 laravel backup:list
 ```
 
-This command prints JSON with names, disks, reachability, backup dates, sizes and failed checks. It does not send notifications and exits successfully even when a destination is unhealthy. Applications can call `backup.From(ctx).Statuses(ctx, "")` for the same data.
+The Go command prints JSON with names, disks, reachability, backup dates, sizes and failed checks rather than a table.
