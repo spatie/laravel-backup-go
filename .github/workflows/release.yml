@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Install integration tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y sqlite3 p7zip-full
       - name: Reject unconfigured templates
         run: test ! -f configure.py
       - name: Check release sequence
@@ -37,6 +41,8 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: python3 scripts/check-release.py "$VERSION"
       - run: go mod tidy -diff
+      - name: Check module archive
+        run: go run ./scripts/check-module-zip.go
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
