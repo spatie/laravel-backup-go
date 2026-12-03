@@ -18,22 +18,18 @@ jobs:
         with:
           go-version: '1.27.x'
           cache: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.11'
-      - name: Test template configuration
-        if: hashFiles('configure.py') != ''
-        run: python -m unittest discover -s tests -v
-      - name: Configure sample
-        if: hashFiles('configure.py') != ''
+      - name: Install integration tools
+        if: runner.os == 'Linux'
         run: |
-          python configure.py --repository sample-go --package-name sample --description "A Go package by Spatie"
-          go mod tidy
+          sudo apt-get update -qq
+          sudo apt-get install -y sqlite3 p7zip-full
       - name: Verify module files
         shell: bash
         run: |
           go mod tidy -diff
           go mod verify
+      - name: Check module archive
+        run: go run ./scripts/check-module-zip.go
       - name: Check formatting
         shell: bash
         run: test -z "$(gofmt -l .)"

@@ -16,38 +16,52 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer. After the first release:
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
 go get github.com/spatie/laravel-backup-go@v0.1.0
 ```
 
-During development, use `go work init . ../laravel-backup-go` from a neighboring application instead of committing a local `replace` directive.
-
 Install the package explicitly in `bootstrap/app.go`:
 
 ```go
 import (
-    "github.com/spatie/laravel-backup-go"
+    backup "github.com/spatie/laravel-backup-go"
     laravel "go.laravel.com"
 )
 
 func Options() laravel.Options {
     return laravel.Options{
-        Packages: []laravel.Package{ backup.New() },
+        Packages: []laravel.Package{
+            backup.New(func(cfg *backup.Config) {
+                cfg.Name = "my-application"
+                cfg.Files.Include = []string{"public", "storage/app"}
+                cfg.Files.RelativePath = "."
+                cfg.Disks = []string{"local", "s3"}
+                cfg.VerifyBackup = true
+                cfg.Notifications.MailTo = "ops@example.com"
+            }),
+        },
     }
 }
 ```
 
-This package requires Laravel Go `go.laravel.com v0.1.0`.
+Database backups use [DB Dumper Go](https://github.com/spatie/db-dumper-go) and the database's dump executable. ZIP archives support Store, Deflate and AES password encryption.
 
 ## Usage
 
-```go
-message := backup.From(r).Message
+```sh
+laravel backup:run
+laravel backup:clean
+laravel backup:monitor
+laravel backup:list
 ```
 
-`r` is the handler's `*web.Request`. From a job or listener, pass its `context.Context` instead. The service defaults to `Hello from Spatie!`. Set `BACKUP_MESSAGE` or pass a callback to `New(func(cfg *backup.Config) { cfg.Message = "Custom message" })`. Explicit callbacks run after environment defaults. Set `cfg.Service` to supply a service instance instead of creating one from `cfg.Message`.
+Use `--only-db`, `--only-files`, `--only-to-disk=s3`, repeated `--exclude=path`, `--filename=backup.zip`, `--config=profile`, `--tries=3` or `--isolated` to customize a run. You can also call `backup.From(ctx).Run(ctx, backup.RunOptions{})`.
+
+Cleanup strategies, health checks, database dumpers, storage disks, notification recipients and complete backup or cleanup jobs are replaceable through configuration. Lifecycle events let you add files or modify an archive before upload. The default retention strategy never deletes the newest backup.
+
+This is a port of [spatie/laravel-backup](https://github.com/spatie/laravel-backup). The docs keep the PHP package's page structure and describe Go-specific differences, including typed profiles, context cancellation and JSON command output. No automatic restore command is included.
 
 See the [documentation](https://spatie.be/docs/laravel-backup-go/v1/introduction).
 
