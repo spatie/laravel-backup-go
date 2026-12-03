@@ -69,6 +69,9 @@ func (s FileSelection) Select(ctx context.Context) ([]string, error) {
 			}
 			return err
 		}
+		if info.Mode()&os.ModeSymlink != 0 && !s.FollowLinks {
+			return nil
+		}
 		resolved, err := filepath.EvalSymlinks(name)
 		if err != nil {
 			return err
@@ -79,9 +82,6 @@ func (s FileSelection) Select(ctx context.Context) ([]string, error) {
 			}
 		}
 		if info.Mode()&os.ModeSymlink != 0 {
-			if !s.FollowLinks {
-				return nil
-			}
 			info, err = os.Stat(name)
 			if err != nil {
 				return err

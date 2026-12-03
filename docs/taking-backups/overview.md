@@ -33,7 +33,7 @@ backup.New(func(cfg *backup.Config) {
 })
 ```
 
-The selected files and database dumps are zipped. The default destination is `<Name>/<2006-01-02-15-04-05>.zip`, using Go's timestamp layout and Laravel's clock. Dotfiles and empty subdirectories are included. Missing include paths are skipped. Symlinks are skipped unless `FollowLinks` is true. Link cycles fail rather than looping forever.
+The selected files and database dumps are zipped. The default destination is `<Name>/<2006-01-02-15-04-05>.zip`, using Go's timestamp layout and Laravel's clock. Dotfiles and empty subdirectories are included. Missing include paths are skipped. Symlinks, including broken links, are skipped unless `FollowLinks` is true. Following a broken link fails. Link cycles fail rather than looping forever.
 
 Set `RelativePath` to the application's base directory to make ZIP entry names relative to it. Otherwise entries use their full path without a leading slash or Windows volume. Database dumps always live in `db-dumps` inside the ZIP. Duplicate entry names fail rather than silently overwriting a file.
 

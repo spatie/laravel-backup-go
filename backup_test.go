@@ -174,6 +174,16 @@ func TestFileSelectionSymlinksGlobsAndCancellation(t *testing.T) {
 		t.Logf("symlink unavailable: %v", err)
 		return
 	}
+	broken := filepath.Join(root, "broken")
+	if err := os.Symlink(filepath.Join(root, "missing"), broken); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := selection.Select(t.Context()); err != nil {
+		t.Fatalf("unfollowed symlinks must be skipped: %v", err)
+	}
+	if err := os.Remove(broken); err != nil {
+		t.Fatal(err)
+	}
 	selection.FollowLinks = true
 	if _, err := selection.Select(t.Context()); err == nil || !strings.Contains(err.Error(), "cycle") {
 		t.Fatalf("cycle = %v", err)

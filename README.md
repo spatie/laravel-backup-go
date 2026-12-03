@@ -19,7 +19,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/spatie/laravel-backup-go@v0.1.0
+go get github.com/spatie/laravel-backup-go@v0.1.1
 ```
 
 Install the package explicitly in `bootstrap/app.go`:
@@ -47,6 +47,8 @@ func Options() laravel.Options {
 ```
 
 Database backups use [DB Dumper Go](https://github.com/spatie/db-dumper-go) and the database's dump executable. ZIP archives support Store, Deflate and AES password encryption.
+
+Symlinks, including broken links, are skipped unless `Files.FollowLinks` is enabled. Following a broken link returns an error.
 
 ## Usage
 

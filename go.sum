@@ -53,8 +53,8 @@ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/rs/cors v1.11.1 h1:eU3gRzXLRK57F5rKMGMZURNdIG4EoAmX8k94r9wXWHA=
 github.com/rs/cors v1.11.1/go.mod h1:XyqrcTp5zjWr1wsJ8PIRZssZ8b/WMcMf71DJnit4EMU=
-github.com/spatie/db-dumper-go v0.1.0 h1:dM04SdUNfMva4UoLjtEwmY3QabBq+HbuG3nc8hdoHVc=
-github.com/spatie/db-dumper-go v0.1.0/go.mod h1:hM+nmNuB8waYb68m3Ve/RNaQyWppdNw4uiMnhA4akXI=
+github.com/spatie/db-dumper-go v0.1.1 h1:6IH4dFc1FhEbX5Fq5E4I1dc3sdcSfWSkA8WYEAq9KvI=
+github.com/spatie/db-dumper-go v0.1.1/go.mod h1:hM+nmNuB8waYb68m3Ve/RNaQyWppdNw4uiMnhA4akXI=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/yeka/zip v0.0.0-20231116150916-03d6312748a9 h1:K8gF0eekWPEX+57l30ixxzGhHH/qscI3JCnuhbN6V4M=

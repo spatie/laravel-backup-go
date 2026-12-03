@@ -2,6 +2,11 @@
 
 All notable changes will be documented here.
 
+## v0.1.1
+
+- Skip broken symlinks when following links is disabled, instead of failing the backup during path resolution.
+- Use DB Dumper Go v0.1.1 to preserve SQLite user tables with names resembling the reserved prefix.
+
 ## v0.1.0
 
 - Create file and database backups with Laravel Go, stream archives to multiple disks and verify them before upload.
