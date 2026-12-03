@@ -1,5 +1,5 @@
-// Package skeleton integrates a reusable service with Laravel Go.
-package skeleton
+// Package backup integrates a reusable service with Laravel Go.
+package backup
 
 import (
 	"context"
@@ -30,7 +30,7 @@ func New(configure ...func(*Config)) *Package {
 
 // Register installs a fresh service each time the application is built.
 func (p *Package) Register(app *laravel.Registrar) error {
-	cfg := Config{Message: app.Env().String("SKELETON_MESSAGE", "Hello from Spatie!")}
+	cfg := Config{Message: app.Env().String("BACKUP_MESSAGE", "Hello from Spatie!")}
 	for _, change := range p.configure {
 		change(&cfg)
 	}

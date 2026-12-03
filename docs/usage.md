@@ -4,7 +4,7 @@ weight: 3
 ---
 
 ```go
-message := {{package_name}}.From(r).Message
+message := backup.From(r).Message
 ```
 
 In a handler, `r` is `*web.Request`. In a job, listener or command, pass `ctx` instead. The service belongs to that application, so separate test applications do not share configuration.
@@ -13,7 +13,7 @@ Customize the service at registration time:
 
 ```go
 Packages: []laravel.Package{
-    {{package_name}}.New(func(cfg *{{package_name}}.Config) {
+    backup.New(func(cfg *backup.Config) {
         cfg.Message = "Custom message"
     }),
 },
@@ -22,8 +22,8 @@ Packages: []laravel.Package{
 For a full service replacement, supply the instance explicitly:
 
 ```go
-{{package_name}}.New(func(cfg *{{package_name}}.Config) {
-    cfg.Service = &{{package_name}}.Service{Message: "Replacement service"}
+backup.New(func(cfg *backup.Config) {
+    cfg.Service = &backup.Service{Message: "Replacement service"}
 })
 ```
 

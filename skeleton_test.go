@@ -1,9 +1,9 @@
-package skeleton_test
+package backup_test
 
 import (
 	"testing"
 
-	skeleton "github.com/spatie/package-template-laravel-go"
+	skeleton "github.com/spatie/laravel-backup-go"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
@@ -32,10 +32,10 @@ func TestServiceUsesEnvironmentDefaultsAndExplicitOverrides(t *testing.T) {
 		want      string
 	}{
 		{name: "default", want: "Hello from Spatie!"},
-		{name: "environment", env: map[string]string{"SKELETON_MESSAGE": "From the environment"}, want: "From the environment"},
+		{name: "environment", env: map[string]string{"BACKUP_MESSAGE": "From the environment"}, want: "From the environment"},
 		{
 			name:      "application override",
-			env:       map[string]string{"SKELETON_MESSAGE": "From the environment"},
+			env:       map[string]string{"BACKUP_MESSAGE": "From the environment"},
 			configure: []func(*skeleton.Config){func(cfg *skeleton.Config) { cfg.Message = "From the application" }},
 			want:      "From the application",
 		},
@@ -59,8 +59,8 @@ func TestApplicationCanReplaceThePackageService(t *testing.T) {
 
 func TestPackageCanBeReusedAcrossIsolatedApplications(t *testing.T) {
 	pkg := skeleton.New()
-	first := newApp(t, pkg, laraveltest.Env(map[string]string{"SKELETON_MESSAGE": "First application"}))
-	second := newApp(t, pkg, laraveltest.Env(map[string]string{"SKELETON_MESSAGE": "Second application"}))
+	first := newApp(t, pkg, laraveltest.Env(map[string]string{"BACKUP_MESSAGE": "First application"}))
+	second := newApp(t, pkg, laraveltest.Env(map[string]string{"BACKUP_MESSAGE": "Second application"}))
 
 	first.Get("/message").AssertOK().AssertSee("First application")
 	second.Get("/message").AssertOK().AssertSee("Second application")

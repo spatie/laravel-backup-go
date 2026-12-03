@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Back up application files and databases, clean old backups and monitor their health"
+githubUrl: https://github.com/spatie/laravel-backup-go
 branch: main
 ---
