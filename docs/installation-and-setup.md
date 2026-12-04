@@ -3,6 +3,10 @@ title: Installation and setup
 weight: 5
 ---
 
+## Upgrading to v0.1.2
+
+This version requires Laravel Go v0.2.0 or newer. Custom implementations of `backup.Disk` must rename their `Metadata` method to `Stat`, matching Laravel's `storage.Disk`. The arguments and return values are unchanged.
+
 ## Basic installation
 
 You can install this package via Go modules using:

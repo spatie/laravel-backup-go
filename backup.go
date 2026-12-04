@@ -33,7 +33,7 @@ var (
 type Disk interface {
 	WriteStream(context.Context, string, io.Reader) error
 	AllFiles(context.Context, string) iter.Seq2[string, error]
-	Metadata(context.Context, string) (storage.Metadata, error)
+	Stat(context.Context, string) (storage.Metadata, error)
 	Delete(context.Context, string) error
 }
 

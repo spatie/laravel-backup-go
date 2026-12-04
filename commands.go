@@ -83,7 +83,7 @@ func (c *command) Run(ctx context.Context, output *console.Console) error {
 	if !c.isolated {
 		return run(ctx)
 	}
-	acquired, err := cache.Lock(ctx, "spatie.backup", 24*time.Hour).Run(ctx, run)
+	acquired, err := cache.Lock("spatie.backup", 24*time.Hour).Run(ctx, run)
 	if err == nil && !acquired {
 		output.Line("Another backup command is already running")
 	}

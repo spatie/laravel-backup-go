@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/spatie/db-dumper-go v0.1.1
 	github.com/yeka/zip v0.0.0-20231116150916-03d6312748a9
-	go.laravel.com v0.1.0
+	go.laravel.com v0.2.0
 	golang.org/x/mod v0.43.0
 )
 
@@ -14,6 +14,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
+	github.com/gertd/go-pluralize v0.2.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect

@@ -319,7 +319,7 @@ func TestContinueOnFailureAndCancellationCleanTemporaryFiles(t *testing.T) {
 func TestIsolatedCommandsRespectAndReleaseTheLock(t *testing.T) {
 	client, root := newApp(t, nil)
 	write(t, filepath.Join(root, "source", "file"), "value")
-	lock := cache.Lock(client.Context(), "spatie.backup", time.Hour)
+	lock := cache.Lock("spatie.backup", time.Hour)
 	if ok, err := lock.Acquire(client.Context()); !ok || err != nil {
 		t.Fatalf("lock = %v %v", ok, err)
 	}

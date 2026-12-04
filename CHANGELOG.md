@@ -2,6 +2,11 @@
 
 All notable changes will be documented here.
 
+## v0.1.2
+
+- Require Laravel Go v0.2.0 and use its lazy cache locks.
+- Rename `Disk.Metadata` to `Disk.Stat` to retain native storage compatibility. Custom disks must rename that method too.
+
 ## v0.1.1
 
 - Skip broken symlinks when following links is disabled, instead of failing the backup during path resolution.

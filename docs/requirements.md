@@ -3,7 +3,7 @@ title: Requirements
 weight: 3
 ---
 
-This backup package requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`. Unlike the PHP package, it supports Windows as well as Linux and macOS. ZIP creation does not require an external executable.
+This backup package requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.2.0` or newer. Unlike the PHP package, it supports Windows as well as Linux and macOS. ZIP creation does not require an external executable.
 
 The package needs free disk space where it can create backups. Ensure that you have at least as much free space as the total size of the files you want to back up.
 

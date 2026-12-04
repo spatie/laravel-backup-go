@@ -32,7 +32,7 @@ func (d Destination) Backups(ctx context.Context) ([]Backup, error) {
 		if err != nil {
 			return nil, err
 		}
-		metadata, err := d.Disk.Metadata(ctx, name)
+		metadata, err := d.Disk.Stat(ctx, name)
 		if err != nil {
 			return nil, err
 		}
