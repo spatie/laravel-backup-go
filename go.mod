@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/spatie/db-dumper-go v0.1.1
 	github.com/yeka/zip v0.0.0-20231116150916-03d6312748a9
-	go.laravel.com v0.4.0
+	go.laravel.com v0.5.0
 	golang.org/x/mod v0.43.0
 )
 

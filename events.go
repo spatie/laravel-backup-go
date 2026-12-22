@@ -73,7 +73,7 @@ type Notice struct {
 	discordAvatarURL string
 }
 
-func (n Notice) Messages(_ notification.Routes) (notification.Messages, error) {
+func (n Notice) Messages(_ context.Context, _ notification.Routes) (notification.Messages, error) {
 	messages := notification.Messages{}
 	for _, channel := range n.channels {
 		switch channel {

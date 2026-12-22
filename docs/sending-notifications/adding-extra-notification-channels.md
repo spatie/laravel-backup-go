@@ -47,7 +47,7 @@ type BackupHasFailedNotification struct {
     Notice backup.Notice
 }
 
-func (n BackupHasFailedNotification) Messages(r AlertRecipient) (notification.Messages, error) {
+func (n BackupHasFailedNotification) Messages(ctx context.Context, r AlertRecipient) (notification.Messages, error) {
     return notification.Messages{
         Channels: []any{AlertMessage{Text: n.Notice.Message}},
     }, nil

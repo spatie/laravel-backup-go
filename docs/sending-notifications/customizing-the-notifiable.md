@@ -9,7 +9,7 @@ By default the package uses `notification.Routes` from the configured mail, Slac
 
 If you use a channel that needs extra information from the notifiable, you can supply your own type. Go uses methods such as `MailAddress` or `SlackRoute` instead of extending a default notifiable class.
 
-Here's how a custom mail recipient and notification might look. Import `backup "github.com/spatie/laravel-backup-go"`, `"go.laravel.com/mail"` and `"go.laravel.com/notification"`:
+Here's how a custom mail recipient and notification might look. Import `"context"`, `backup "github.com/spatie/laravel-backup-go"`, `"go.laravel.com/mail"` and `"go.laravel.com/notification"`:
 
 ```go
 type BackupNotifiable struct {
@@ -24,14 +24,14 @@ type BackupNotification struct {
     Notice backup.Notice
 }
 
-func (n BackupNotification) Messages(recipient BackupNotifiable) (notification.Messages, error) {
+func (n BackupNotification) Messages(ctx context.Context, recipient BackupNotifiable) (notification.Messages, error) {
     return notification.Messages{
         Mail: mail.Message{Subject: n.Notice.Event, Text: n.Notice.Message},
     }, nil
 }
 ```
 
-Don't forget to register the notification and its recipient in the package's configuration callback. Import `"context"` for the callback:
+Don't forget to register the notification and its recipient in the package's configuration callback:
 
 ```go
 cfg.Notifications.Deliver = func(ctx context.Context, notice backup.Notice) error {
