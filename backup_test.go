@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -124,6 +126,66 @@ func TestBackupThroughHostRouteUsesFinalDefaultsAndLifecycle(t *testing.T) {
 	sent.AssertNothingSent()
 }
 
+func TestBackupPreservesFilenameWhitespace(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not support trailing spaces or tabs in filenames")
+	}
+	client, root := newApp(t, func(cfg *backup.Config) { cfg.VerifyBackup = true })
+	want := map[string]string{"contract.pdf ": "contract", "scan.jpg\t": "scan", "ordinary.txt": "control"}
+	for name, value := range want {
+		write(t, filepath.Join(root, "source", name), value)
+	}
+	client.Command("backup:run --only-files --filename=whitespace.zip").AssertSuccessful()
+	got := contents(t, filepath.Join(root, "destination", "Final application", "whitespace.zip"))
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("archive contents = %#v, want %#v", got, want)
+	}
+}
+
+func TestBackupExcludesPreviousArchivesInBracketedDestination(t *testing.T) {
+	for _, name := range []string{"mysite", "Shop [staging]"} {
+		t.Run(name, func(t *testing.T) {
+			client, root := newApp(t, func(cfg *backup.Config) {
+				cfg.Name = name
+				cfg.Files.Include = []string{"destination"}
+				cfg.Files.RelativePath = "destination"
+			})
+			write(t, filepath.Join(root, "destination", "keep.txt"), "keep")
+			write(t, filepath.Join(root, "destination", "Shop s", "keep.txt"), "sibling")
+			if err := os.MkdirAll(filepath.Join(root, "destination", name), 0700); err != nil {
+				t.Fatal(err)
+			}
+			for _, filename := range []string{"first.zip", "second.zip"} {
+				client.Command("backup:run --only-files --filename=" + filename).AssertSuccessful()
+				got := contents(t, filepath.Join(root, "destination", name, filename))
+				want := map[string]string{"keep.txt": "keep", "Shop s/": "", "Shop s/keep.txt": "sibling"}
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("%s contents = %#v, want %#v", filename, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestFileSelectionPrefersLiteralExclusionsAndStillExpandsGlobs(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "Shop [staging]", "backup.zip"), "exclude")
+	write(t, filepath.Join(root, "Shop s", "keep.txt"), "keep")
+	write(t, filepath.Join(root, "Shop s", "debug.log"), "log")
+	write(t, filepath.Join(root, "keep.txt"), "keep")
+	selection := backup.FileSelection{Include: []string{root}, Exclude: []string{filepath.Join(root, "Shop [staging]")}}
+	files, err := selection.Select(t.Context())
+	want := []string{filepath.Join(root, "Shop s"), filepath.Join(root, "Shop s", "debug.log"), filepath.Join(root, "Shop s", "keep.txt"), filepath.Join(root, "keep.txt")}
+	if err != nil || !reflect.DeepEqual(files, want) {
+		t.Fatalf("literal exclusion selected %q, want %q: %v", files, want, err)
+	}
+	selection.Exclude = []string{filepath.Join(root, "Shop [staging]", "*.log")}
+	files, err = selection.Select(t.Context())
+	if err != nil || slices.Contains(files, filepath.Join(root, "Shop s", "debug.log")) || !slices.Contains(files, filepath.Join(root, "Shop [staging]", "backup.zip")) {
+		t.Fatalf("glob exclusion selected %q: %v", files, err)
+	}
+}
+
 func TestDatabaseSourcesAreSelectedAndEventsCanReplaceTheDump(t *testing.T) {
 	unsafe := false
 	client, root := newApp(t, func(cfg *backup.Config) {
@@ -234,8 +296,106 @@ func TestRetentionKeepsEachBandAndProtectsNewestFromQuota(t *testing.T) {
 	}
 }
 
-func TestCleanupAndHealthUseCustomContractsThroughCommands(t *testing.T) {
+func TestCleanupWarnsOnlyForStorageLimitDeletions(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		limitMB int64
+		deleted int
+	}{
+		{"plural", 2, 2},
+		{"singular", 3, 1},
+		{"expired only", 4, 0},
+		{"disabled", -1, 0},
+		{"newest exceeds limit", 0, 3},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			client, root := newApp(t, func(cfg *backup.Config) {
+				cfg.Disks = []string{"local", "second"}
+				cfg.ResolveDisk = func(ctx context.Context, name string) (backup.Disk, error) {
+					if name == "local" {
+						return storage.From(ctx).Disk(name), nil
+					}
+					return storage.Build(ctx, config.LocalDisk{Root: filepath.Join(config.From(ctx).App.BasePath, "second")})
+				}
+				cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+				maximum := test.limitMB * 1024 * 1024
+				cfg.Retention.MaxBytes = &maximum
+				if test.limitMB < 0 {
+					cfg.Retention.MaxBytes = nil
+				}
+			})
+			for _, directory := range []string{"destination", "second"} {
+				for _, stamp := range []string{"2026-12-02", "2026-12-01", "2026-11-30", "2026-11-29", "2010-01-01"} {
+					write(t, filepath.Join(root, directory, "Final application", stamp+"-00-00-00.zip"), strings.Repeat("x", 1024*1024))
+				}
+			}
+			client.Command("backup:clean --disable-notifications").AssertSuccessful()
+			warnings := strings.Count(logs.String(), "level=WARN")
+			if test.deleted == 0 {
+				if warnings != 0 {
+					t.Fatalf("unexpected warnings: %s", logs.String())
+				}
+			} else {
+				word := "backups"
+				if test.deleted == 1 {
+					word = "backup"
+				}
+				message := fmt.Sprintf("Deleted %d %s because the backups used more than the %d MB limit. Increase Retention.MaxBytes to keep more backups.", test.deleted, word, test.limitMB)
+				if warnings != 2 || strings.Count(logs.String(), message) != 2 || !strings.Contains(logs.String(), "disk=local") || !strings.Contains(logs.String(), "disk=second") {
+					t.Fatalf("expected one quota warning per destination: %s", logs.String())
+				}
+			}
+			for _, directory := range []string{"destination", "second"} {
+				entries, err := os.ReadDir(filepath.Join(root, directory, "Final application"))
+				if err != nil || len(entries) != 4-test.deleted || entries[len(entries)-1].Name() != "2026-12-02-00-00-00.zip" {
+					t.Fatalf("remaining backups = %v, %v", entries, err)
+				}
+			}
+			logs.Reset()
+			client.Command("backup:clean").AssertSuccessful()
+			if strings.Contains(logs.String(), "level=WARN") {
+				t.Fatalf("unchanged backups caused a warning: %s", logs.String())
+			}
+		})
+	}
+}
+
+type failedCleanupDisk struct {
+	backup.Disk
+	err error
+}
+
+func (d failedCleanupDisk) Delete(context.Context, string) error { return d.err }
+
+func TestCleanupDoesNotReportFailedDeletionsAsSuccessful(t *testing.T) {
+	var logs bytes.Buffer
+	failure := errors.New("delete failed")
 	client, root := newApp(t, func(cfg *backup.Config) {
+		maximum := int64(0)
+		cfg.Retention.MaxBytes = &maximum
+		cfg.Strategy = &cfg.Retention
+		cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+		cfg.ResolveDisk = func(ctx context.Context, name string) (backup.Disk, error) {
+			return failedCleanupDisk{storage.From(ctx).Disk(name), failure}, nil
+		}
+	})
+	for _, stamp := range []string{"2026-12-02", "2026-12-01"} {
+		write(t, filepath.Join(root, "destination", "Final application", stamp+"-00-00-00.zip"), "backup")
+	}
+	ctx := client.Context()
+	if err := backup.From(ctx).Clean(ctx, backup.CleanOptions{DisableNotifications: true}); !errors.Is(err, failure) {
+		t.Fatalf("cleanup error = %v, want %v", err, failure)
+	}
+	if strings.Contains(logs.String(), "level=WARN") {
+		t.Fatalf("failed deletion caused a success warning: %s", logs.String())
+	}
+}
+
+func TestCleanupAndHealthUseCustomContractsThroughCommands(t *testing.T) {
+	var logs bytes.Buffer
+	client, root := newApp(t, func(cfg *backup.Config) {
+		cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
 		cfg.Strategy = backup.CleanupStrategyFunc(func(_ context.Context, backups []backup.Backup) ([]string, error) {
 			return []string{backups[len(backups)-1].Path}, nil
 		})
@@ -256,6 +416,9 @@ func TestCleanupAndHealthUseCustomContractsThroughCommands(t *testing.T) {
 	client.Command("backup:list").AssertSuccessful().AssertOutputContains("2026-12-02T12:00:00Z")
 	if _, err := os.Stat(filepath.Join(root, "destination", "Final application", "2026-11-30-12-00-00.zip")); !os.IsNotExist(err) {
 		t.Fatalf("old backup still exists: %v", err)
+	}
+	if strings.Contains(logs.String(), "level=WARN") {
+		t.Fatalf("custom cleanup caused a storage-limit warning: %s", logs.String())
 	}
 }
 

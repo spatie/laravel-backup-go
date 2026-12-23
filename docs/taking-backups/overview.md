@@ -101,6 +101,8 @@ backup.New(func(cfg *backup.Config) {
 })
 ```
 
+Exclusions prefer an existing literal path before expanding a glob. For example, an existing directory named `Shop [staging]` is excluded as that exact directory, without excluding a sibling named `Shop s`. If the full exclusion path does not exist, it is treated as a glob as before. A pattern such as `Shop [staging]/*.log` still uses glob syntax.
+
 The specified databases will be dumped and, together with the selected files, zipped. The zip file will be named `<Name>/<2006-01-02-15-04-05>.zip`, using Go's timestamp layout.
 
 The more files you need to back up, the bigger the zip will become. Make sure there's enough free space on your disk to create the zip file. After the source zip file has been copied to all destinations, it will be deleted.
