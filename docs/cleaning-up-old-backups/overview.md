@@ -46,6 +46,8 @@ This package provides an opinionated method to determine which old backups shoul
 - After that, it will keep the newest backup of each year for `YearlyYears` more years.
 - Finally, it will delete the oldest remaining backups until storage use is at or below `MaxBytes`. The latest backup is still protected. Set `MaxBytes` to nil for unlimited storage.
 
+The storage limit can delete backups that the age-based rules would keep. After a successful cleanup, the built-in retention strategy logs one warning per destination if the storage limit caused any deletions. The warning includes the number of those deletions and the configured limit in MB, and suggests increasing `Retention.MaxBytes`. It uses `Config.Logger`, or `slog.Default()` when no logger is configured. Disabling notifications does not suppress this warning. The latest backup is still kept, even when it alone exceeds the limit.
+
 Of course the numbers used in the default configuration can be adjusted to suit your own needs.
 
 ## Creating your own strategy

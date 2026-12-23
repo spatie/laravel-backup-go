@@ -37,9 +37,12 @@ type FileSelection struct {
 func (s FileSelection) Select(ctx context.Context) ([]string, error) {
 	var excluded []string
 	for _, pattern := range s.Exclude {
-		matches, err := filepath.Glob(pattern)
-		if err != nil {
-			return nil, err
+		matches := []string{pattern}
+		if _, err := os.Stat(pattern); err != nil {
+			matches, err = filepath.Glob(pattern)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if len(matches) == 0 {
 			matches = []string{pattern}

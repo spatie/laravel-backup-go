@@ -2,6 +2,12 @@
 
 All notable changes will be documented here.
 
+## v0.1.6
+
+- Prefer existing literal exclusion paths so bracketed backup directories stay excluded without excluding similarly named siblings.
+- Warn after storage-limit cleanup deletes backups that age-based retention would keep, with the deletion count and configured MB limit.
+- Add parity coverage for filename whitespace and false dump options, which already work in Go. The public API is unchanged.
+
 ## v0.1.2
 
 - Require Laravel Go v0.2.0 and use its lazy cache locks.

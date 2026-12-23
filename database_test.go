@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +145,46 @@ func TestDatabaseAdapterResolvesFinalConnectionsAndReadReplicas(t *testing.T) {
 			}))
 			ctx := client.Context()
 			config.From(ctx).Database.Connections = map[string]config.Connection{"reporting": test.connection}
+			if _, err := backup.From(ctx).Run(ctx, backup.RunOptions{OnlyDB: true}); !errors.Is(err, stop) {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestDatabaseDumpBooleanOptions(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
+			stop := errors.New("checked dump arguments")
+			client, _ := newApp(t, func(cfg *backup.Config) {
+				cfg.Databases = []string{"reporting"}
+				cfg.Dump.Configure = func(_ string, d *dbdumper.Dumper) error {
+					d.NoCreateTables = enabled
+					d.NoData = enabled
+					d.SingleTransaction = enabled
+					d.SkipSSL = enabled
+					command, err := d.Prepare(t.Context())
+					if err != nil {
+						return err
+					}
+					defer command.Close()
+					for _, flag := range []string{"--no-create-info", "--no-data", "--single-transaction"} {
+						if slices.Contains(command.Args, flag) != enabled {
+							t.Errorf("%s present = %v, want %v", flag, !enabled, enabled)
+						}
+					}
+					credentials, err := os.ReadFile(strings.TrimPrefix(command.Args[0], "--defaults-extra-file="))
+					if err != nil {
+						return err
+					}
+					if strings.Contains(string(credentials), "ssl-mode=DISABLED") != enabled {
+						t.Error("SkipSSL did not honor its boolean value")
+					}
+					return stop
+				}
+			})
+			ctx := client.Context()
+			config.From(ctx).Database.Connections = map[string]config.Connection{"reporting": {URL: "mysql://reader@localhost/app"}}
 			if _, err := backup.From(ctx).Run(ctx, backup.RunOptions{OnlyDB: true}); !errors.Is(err, stop) {
 				t.Fatal(err)
 			}

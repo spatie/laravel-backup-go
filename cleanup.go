@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path"
 	"slices"
 	"strings"
@@ -90,8 +91,13 @@ func (r Retention) validate() error {
 }
 
 func (r Retention) Delete(ctx context.Context, backups []Backup) ([]string, error) {
+	deleted, _, err := r.plan(ctx, backups)
+	return deleted, err
+}
+
+func (r Retention) plan(ctx context.Context, backups []Backup) ([]string, int, error) {
 	if err := r.validate(); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	backups = slices.Clone(backups)
 	slices.SortFunc(backups, func(a, b Backup) int { return b.Date.Compare(a.Date) })
@@ -106,7 +112,7 @@ func (r Retention) Delete(ctx context.Context, backups []Backup) ([]string, erro
 	var total int64
 	for i, backup := range backups {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		if i == 0 || !backup.Date.Before(all) {
 			total += backup.Size
@@ -134,11 +140,13 @@ func (r Retention) Delete(ctx context.Context, backups []Backup) ([]string, erro
 			total += backup.Size
 		}
 	}
+	quotaDeletions := 0
 	if r.MaxBytes != nil {
 		for i := len(backups) - 1; i > 0 && total > *r.MaxBytes; i-- {
 			if !remove[backups[i].Path] {
 				remove[backups[i].Path] = true
 				total -= backups[i].Size
+				quotaDeletions++
 			}
 		}
 	}
@@ -148,7 +156,7 @@ func (r Retention) Delete(ctx context.Context, backups []Backup) ([]string, erro
 			deleted = append(deleted, backup.Path)
 		}
 	}
-	return deleted, nil
+	return deleted, quotaDeletions, nil
 }
 
 // CleanOptions controls one cleanup operation.
@@ -193,7 +201,20 @@ func (s *Service) clean(ctx context.Context, quiet bool) error {
 			if err != nil {
 				return err
 			}
-			deleted, err := s.config.Strategy.Delete(ctx, backups)
+			var retention *Retention
+			switch strategy := s.config.Strategy.(type) {
+			case Retention:
+				retention = &strategy
+			case *Retention:
+				retention = strategy
+			}
+			var deleted []string
+			var quotaDeletions int
+			if retention != nil {
+				deleted, quotaDeletions, err = retention.plan(ctx, backups)
+			} else {
+				deleted, err = s.config.Strategy.Delete(ctx, backups)
+			}
 			if err != nil {
 				return err
 			}
@@ -208,6 +229,18 @@ func (s *Service) clean(ctx context.Context, quiet bool) error {
 				if err := disk.Delete(ctx, file); err != nil {
 					return err
 				}
+			}
+			if quotaDeletions > 0 {
+				logger := s.config.Logger
+				if logger == nil {
+					logger = slog.Default()
+				}
+				word := "backups"
+				if quotaDeletions == 1 {
+					word = "backup"
+				}
+				maximumMB := float64(*retention.MaxBytes) / (1024 * 1024)
+				logger.WarnContext(ctx, fmt.Sprintf("Deleted %d %s because the backups used more than the %g MB limit. Increase Retention.MaxBytes to keep more backups.", quotaDeletions, word, maximumMB), "backup", s.config.Name, "disk", name)
 			}
 			return nil
 		}()
