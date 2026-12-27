@@ -3,6 +3,10 @@ title: Installation and setup
 weight: 5
 ---
 
+## Upgrading to v0.1.7
+
+This release requires Laravel Go v0.7.0. Apply the [v0.6 and v0.7 migration steps](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md) in order. Check inferred table and resource parameter names, custom commands and jobs, and decimal comparisons before deploying. No Backup database migration is required.
+
 ## Upgrading to v0.1.5
 
 This version requires Laravel Go v0.5.0 or newer. Custom notifications must change `Messages(recipient)` to `Messages(ctx context.Context, recipient)`. Pass the application context in direct calls and import `"context"` where you declare the method. The built-in `Notice` follows the same signature.
